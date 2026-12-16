@@ -938,19 +938,9 @@ for t in Toastify.toasts
             ; X button safety: if the cursor is no longer over the X region
             ; (even if still inside the toast and without WM_MOUSEMOVE), clear its hover.
             for t in Toastify.toasts
-                if (t.closeHovered) {
-                    ox := (t.bufferWidth - t.width) // 2
-                    oy := (t.bufferHeight - t.height) // 2
-                    d := t.dpiFactor
-                    cxx := t.currentX - ox + t.width - t.paddingX - 20 * d + 10 * d
-                    cyy := t.currentY - oy + t.paddingY - 4 * d + 10 * d
-                    cr := 10 * d
-                    dx := mx - cxx
-                    dy := my - cyy
-                    if (dx * dx + dy * dy > cr * cr) {
-                        t.closeHovered := false
-                        t.__updateCloseHover()
-                    }
+                if (t.closeHovered && !t.__isOverClose(mx - t.currentX, my - t.currentY)) {
+                    t.closeHovered := false
+                    t.__updateCloseHover()
                 }
             }
 

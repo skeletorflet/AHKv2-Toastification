@@ -1720,18 +1720,21 @@ Tick() {
         wasHovered := this.hovered
         this.hovered := true
         wasCloseHovered := this.closeHovered
-        this.closeHovered := false
-        for r in this.clickRegions
-            if (r.type = "close" && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
-                this.closeHovered := true
-                break
-            }
+        this.closeHovered := this.__isOverClose(x, y)
         if (wasCloseHovered != this.closeHovered)
             this.__updateCloseHover()
         if (!wasHovered && Toastify.hoverPauseEnabled && this.autoDismiss && this.duration > 0 && !this.indeterminate) {
             this.progressPaused := true
             this.progressPauseTime := Toastify.__now()
         }
+    }
+    ; Single hit test for the X button (toast coordinates): every hover check
+    ; has to use the same area, or the hover state toggles back and forth
+    __isOverClose(x, y) {
+        for r in this.clickRegions
+            if (r.type = "close" && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)
+                return true
+        return false
     }
     OnMouseLeave() {
         if (!this.hovered)
@@ -1745,22 +1748,14 @@ Tick() {
         DllCall("GetCursorPos", "ptr", pt)
         mx := NumGet(pt, 0, "int")
         my := NumGet(pt, 4, "int")
-        rx := mx - (this.currentX - (this.bufferWidth - this.width) // 2)
-        ry := my - (this.currentY - (this.bufferHeight - this.height) // 2)
+        rx := mx - this.currentX
+        ry := my - this.currentY
         if (rx >= 0 && rx <= this.width && ry >= 0 && ry <= this.height) {
             ; Cursor still INSIDE the toast → spurious leave, keep hover.
-            ; The X only turns off when leaving the button's circular area.
-            if (this.closeHovered) {
-                d := this.dpiFactor
-                cxx := this.width - this.paddingX - 20 * d + 10 * d
-                cyy := this.paddingY - 4 * d + 10 * d
-                cr := 10 * d
-                dx := rx - cxx
-                dy := ry - cyy
-                if (dx * dx + dy * dy > cr * cr) {
-                    this.closeHovered := false
-                    this.__updateCloseHover()
-                }
+            ; The X only turns off when leaving the button's hit area.
+            if (this.closeHovered && !this.__isOverClose(rx, ry)) {
+                this.closeHovered := false
+                this.__updateCloseHover()
             }
             return
         }
